@@ -3,7 +3,11 @@ name = "Sunset"
 version = "0.1.0"
 description = "A mobile-compatible Sunset utility client for Horizon."
 authors = ["Sunset contributors"]
-api = "0.1"
+api = "0.2"
 side = "client"
-capabilities = ["game-read", "hud", "storage", "command", "ui", "input", "world"]
-experimental = ["ui", "input"]
+capabilities = []
+
+[native]
+game = "26.3"
+horizon = "82b5f29c715321600305db6f025c49e2a1e6fda5"
+mixins = "0000000000000000000000000000000000000000"

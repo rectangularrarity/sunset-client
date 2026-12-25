@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import sys
 import tempfile
+import tomllib
 import unittest
 import zipfile
 
@@ -42,6 +43,17 @@ class PackageTests(unittest.TestCase):
                         name.startswith("licenses/horizon-mod-sdk-0.2.0/")
                         for name in names
                     )
+                )
+                manifest_toml = tomllib.loads(archive.read("horizon-mod.toml").decode())
+                self.assertEqual(manifest_toml["api"], "0.2")
+                self.assertEqual(manifest_toml["capabilities"], [])
+                self.assertEqual(
+                    manifest_toml["native"],
+                    {
+                        "game": "26.3",
+                        "horizon": "82b5f29c715321600305db6f025c49e2a1e6fda5",
+                        "mixins": "0000000000000000000000000000000000000000",
+                    },
                 )
                 manifest = json.loads(archive.read("horizon-native.json"))
                 self.assertEqual(
