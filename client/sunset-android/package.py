@@ -78,11 +78,14 @@ def dependency_files(root: Path) -> tuple[dict[str, bytes], str]:
 
 def main() -> int:
     if len(sys.argv) != 3:
-        print("usage: package.py LIBRARY.so OUTPUT.hmod", file=sys.stderr)
+        print("usage: package.py LIBRARY.so OUTPUT.hnmod", file=sys.stderr)
         return 2
 
     library = Path(sys.argv[1]).resolve()
     output = Path(sys.argv[2]).resolve()
+    if output.suffix != ".hnmod":
+        print("native Android mods must use the .hnmod extension", file=sys.stderr)
+        return 2
     root = Path(__file__).resolve().parent
     required = [root / "horizon-mod.toml", root / "horizon-native.json"]
     missing = [path for path in [*required, library] if not path.is_file()]

@@ -3,7 +3,7 @@ set -euo pipefail
 
 HERE="$(cd -- "$(dirname -- "$0")" && pwd)"
 LIB="$HERE/target/aarch64-linux-android/release/libsunset_android.so"
-OUT="$HERE/target/horizon-mod/sunset.hmod"
+OUT="$HERE/target/horizon-mod/sunset.hnmod"
 
 if ! command -v cargo-ndk >/dev/null 2>&1 && ! cargo ndk --help >/dev/null 2>&1; then
     echo "Install cargo-ndk and configure ANDROID_NDK_HOME before building." >&2

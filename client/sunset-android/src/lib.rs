@@ -219,16 +219,24 @@ impl SunsetAndroid {
             Some(MenuAction::Toggle(setting)) => {
                 self.toggle(setting);
             }
+            Some(MenuAction::AdjustFlightSpeed(increase)) => {
+                self.settings.speed = adjusted_flight_speed(self.settings.speed, increase);
+                self.save_after_change();
+            }
             Some(MenuAction::Close) => {
-                self.menu_open = false;
-                ui::close();
+                self.close_menu();
             }
             None => {}
         }
     }
 
+    fn close_menu(&mut self) {
+        self.menu_open = false;
+        ui::close();
+    }
+
     fn run_command(&mut self, name: &str, args: &str) -> Result<Option<String>, String> {
-        if name == "coords" {
+        if name.eq_ignore_ascii_case("coords") {
             self.toggle(Toggle::Coordinates);
             return Ok(Some(format!(
                 "Coordinates HUD {}",
@@ -237,7 +245,8 @@ impl SunsetAndroid {
         }
 
         let mut words = args.split_whitespace();
-        match words.next().unwrap_or("help") {
+        let command = words.next().unwrap_or("help").to_ascii_lowercase();
+        match command.as_str() {
             "menu" => {
                 self.open_menu();
                 Ok(Some("Opened Sunset settings".into()))
@@ -296,7 +305,16 @@ impl SunsetAndroid {
 
     fn handle_event(&mut self, event: Event) {
         match event {
-            Event::KeyDown(key) if key == MENU_KEY => self.open_menu(),
+            Event::KeyDown(key) if key == MENU_KEY => {
+                if self.menu_open {
+                    self.close_menu();
+                } else {
+                    self.open_menu();
+                }
+            }
+            Event::KeyDown(key) if self.menu_open && key == "key.keyboard.escape" => {
+                self.close_menu();
+            }
             Event::ScreenClick(click) if self.menu_open => self.handle_click(click),
             Event::ScreenClosed => self.menu_open = false,
             _ => {}
@@ -371,22 +389,29 @@ fn time_of_day(day_time: u64) -> String {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum MenuAction {
     Toggle(Toggle),
+    AdjustFlightSpeed(bool),
     Close,
 }
+
+const MENU_BUTTON_X_MIN: f32 = 16.0;
+const MENU_BUTTON_X_MAX: f32 = 320.0;
+const MENU_ROW_START: f32 = 60.0;
+const MENU_ROW_STEP: f32 = 42.0;
+const MENU_BUTTON_HEIGHT: f32 = 38.0;
 
 fn menu_action(click: Click) -> Option<MenuAction> {
     if click.button != 0 || !click.x.is_finite() || !click.y.is_finite() {
         return None;
     }
-    if !(14.0..=250.0).contains(&click.x) {
+    if !(MENU_BUTTON_X_MIN..=MENU_BUTTON_X_MAX).contains(&click.x) {
         return None;
     }
-    let offset = click.y - 42.0;
+    let offset = click.y - MENU_ROW_START;
     if offset < 0.0 {
         return None;
     }
-    let row = (offset / 26.0).floor() as i32;
-    if offset - row as f32 * 26.0 >= 22.0 {
+    let row = (offset / MENU_ROW_STEP).floor() as i32;
+    if offset - row as f32 * MENU_ROW_STEP >= MENU_BUTTON_HEIGHT {
         return None;
     }
     match row {
@@ -396,59 +421,108 @@ fn menu_action(click: Click) -> Option<MenuAction> {
         3 => Some(MenuAction::Toggle(Toggle::Vitals)),
         4 => Some(MenuAction::Toggle(Toggle::HeldItem)),
         5 => Some(MenuAction::Toggle(Toggle::FlightSpeed)),
-        6 => Some(MenuAction::Close),
+        6 => Some(MenuAction::AdjustFlightSpeed(false)),
+        7 => Some(MenuAction::AdjustFlightSpeed(true)),
+        8 => Some(MenuAction::Close),
         _ => None,
     }
 }
 
+fn adjusted_flight_speed(speed: f32, increase: bool) -> f32 {
+    let adjustment = if increase { 0.1 } else { -0.1 };
+    (speed + adjustment).clamp(0.01, 50.0)
+}
+
 fn draw_menu(settings: &Settings) {
     let options = [
-        ("Coordinates HUD", settings.coordinates),
-        ("Target block", settings.target_block),
-        ("Clock", settings.clock),
-        ("Health and food", settings.vitals),
-        ("Held item", settings.held_item),
-        ("Creative flight speed", settings.flight_speed),
-        ("Done", false),
+        (
+            format!("Coordinates: {}", enabled(settings.coordinates)),
+            settings.coordinates,
+        ),
+        (
+            format!("Block target: {}", enabled(settings.target_block)),
+            settings.target_block,
+        ),
+        (
+            format!("Clock: {}", enabled(settings.clock)),
+            settings.clock,
+        ),
+        (
+            format!("Health and food: {}", enabled(settings.vitals)),
+            settings.vitals,
+        ),
+        (
+            format!("Held item: {}", enabled(settings.held_item)),
+            settings.held_item,
+        ),
+        (
+            format!("Creative flight: {}", enabled(settings.flight_speed)),
+            settings.flight_speed,
+        ),
+        (
+            format!(
+                "Flight speed -  ({:.2})",
+                adjusted_flight_speed(settings.speed, false)
+            ),
+            false,
+        ),
+        (
+            format!(
+                "Flight speed +  ({:.2})",
+                adjusted_flight_speed(settings.speed, true)
+            ),
+            false,
+        ),
+        ("Done".into(), false),
     ];
-    let height = 50.0 + options.len() as f32 * 26.0;
+    let height = MENU_ROW_START + options.len() as f32 * MENU_ROW_STEP + 10.0;
     let mut draws = vec![
         ui::Draw::Fill((
             ui::Rect {
                 x: 8.0,
                 y: 8.0,
-                w: 248.0,
+                w: 320.0,
                 h: height,
             },
-            0x202838,
+            0x171E2B,
         )),
         ui::Draw::Text((
-            "SUNSET - MOBILE".into(),
-            ui::Point { x: 18.0, y: 18.0 },
-            0xFFFFFF,
+            "SUNSET".into(),
+            ui::Point { x: 22.0, y: 18.0 },
+            0xFFB347,
             true,
+        )),
+        ui::Draw::Text((
+            "Tap a row to change a setting".into(),
+            ui::Point { x: 22.0, y: 38.0 },
+            0xC6D0E0,
+            false,
         )),
     ];
     for (index, (label, active)) in options.into_iter().enumerate() {
-        let y = 42.0 + index as f32 * 26.0;
+        let y = MENU_ROW_START + index as f32 * MENU_ROW_STEP;
         draws.push(ui::Draw::Fill((
             ui::Rect {
-                x: 14.0,
+                x: MENU_BUTTON_X_MIN,
                 y,
-                w: 236.0,
-                h: 22.0,
+                w: MENU_BUTTON_X_MAX - MENU_BUTTON_X_MIN,
+                h: MENU_BUTTON_HEIGHT,
             },
-            if active { 0x335544 } else { 0x303848 },
+            if index == 8 {
+                0x3A4658
+            } else if active {
+                0x28513E
+            } else if index >= 6 {
+                0x30445A
+            } else {
+                0x263244
+            },
         )));
         draws.push(ui::Draw::Text((
-            if index == 6 {
-                label.into()
-            } else {
-                format!("{label}: {}", enabled(active))
-            },
+            label,
             ui::Point {
-                x: 20.0,
-                y: y + 5.0,
+                x: 26.0,
+                y: y + 12.0,
             },
             0xFFFFFF,
             true,
@@ -491,36 +565,71 @@ mod tests {
     fn menu_ignores_non_primary_and_out_of_bounds_clicks() {
         assert_eq!(
             menu_action(Click {
-                x: 20.0,
-                y: 44.0,
+                x: 24.0,
+                y: 78.0,
                 button: 0,
             }),
             Some(MenuAction::Toggle(Toggle::Coordinates))
         );
         assert_eq!(
             menu_action(Click {
-                x: 20.0,
-                y: 44.0,
+                x: 24.0,
+                y: 78.0,
                 button: 1,
             }),
             None
         );
         assert_eq!(
             menu_action(Click {
-                x: 260.0,
-                y: 44.0,
+                x: 324.0,
+                y: 78.0,
                 button: 0,
             }),
             None
         );
         assert_eq!(
             menu_action(Click {
-                x: 20.0,
-                y: 66.0,
+                x: 24.0,
+                y: 99.0,
                 button: 0,
             }),
             None
         );
+    }
+
+    #[test]
+    fn mobile_menu_controls_flight_speed_and_done() {
+        assert_eq!(
+            menu_action(Click {
+                x: 24.0,
+                y: 313.0,
+                button: 0,
+            }),
+            Some(MenuAction::AdjustFlightSpeed(false))
+        );
+        assert_eq!(
+            menu_action(Click {
+                x: 24.0,
+                y: 355.0,
+                button: 0,
+            }),
+            Some(MenuAction::AdjustFlightSpeed(true))
+        );
+        assert_eq!(
+            menu_action(Click {
+                x: 24.0,
+                y: 397.0,
+                button: 0,
+            }),
+            Some(MenuAction::Close)
+        );
+    }
+
+    #[test]
+    fn flight_speed_menu_adjustment_stays_within_supported_range() {
+        assert_eq!(adjusted_flight_speed(0.1, false), 0.01);
+        assert_eq!(adjusted_flight_speed(49.95, true), 50.0);
+        assert_eq!(adjusted_flight_speed(50.0, true), 50.0);
     }
 }
 

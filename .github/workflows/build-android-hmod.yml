@@ -26,7 +26,7 @@ permissions:
 
 jobs:
   build:
-    name: Build arm64 .hmod
+    name: Build arm64 .hnmod
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -58,10 +58,10 @@ jobs:
       - name: Build Horizon Android mod
         run: client/sunset-android/build-android.sh
 
-      - name: Upload .hmod artifact
+      - name: Upload .hnmod artifact
         uses: actions/upload-artifact@v4
         with:
-          name: sunset-android-arm64-hmod
-          path: client/sunset-android/target/horizon-mod/sunset.hmod
+          name: sunset-android-arm64-hnmod
+          path: client/sunset-android/target/horizon-mod/sunset.hnmod
           if-no-files-found: error
           retention-days: 14

@@ -14,10 +14,10 @@ SPEC.loader.exec_module(package)
 
 
 class PackageTests(unittest.TestCase):
-    def test_builds_hmod_with_android_binary_and_manifest_target(self):
+    def test_builds_hnmod_with_android_binary_and_manifest_target(self):
         with tempfile.TemporaryDirectory() as temporary:
             library = Path(temporary) / "libsunset.so"
-            output = Path(temporary) / "sunset.hmod"
+            output = Path(temporary) / "sunset.hnmod"
             library.write_bytes(b"test-library")
             original_argv = sys.argv
             try:
@@ -55,6 +55,14 @@ class PackageTests(unittest.TestCase):
                     archive.read("bin/aarch64-linux-android/libsunset.so"),
                     b"test-library",
                 )
+
+    def test_rejects_content_mod_extension_for_native_android_bundle(self):
+        original_argv = sys.argv
+        try:
+            sys.argv = [str(PACKAGE_SCRIPT), "libsunset.so", "sunset.hmod"]
+            self.assertEqual(package.main(), 2)
+        finally:
+            sys.argv = original_argv
 
 
 if __name__ == "__main__":
