@@ -24,8 +24,8 @@ client/sunset-android/build-android.sh
 ```
 
 The output is `client/sunset-android/target/horizon-mod/sunset.hnmod`. It
-includes the compiled library, source manifests, Sunset's license, and license
-notices/files for the resolved Rust dependencies. Install the bundle with
+includes the compiled library, native ABI manifest, Sunset's license, and
+license notices/files for the resolved Rust dependencies. Install the bundle with
 Horizon Android's **Profile > Install a mod** or open/share the file with the
 app, restart Horizon, then enable Sunset under **Options > Mods**. The build is
 pinned to the ABI-4 SDK at the release commit above and targets arm64 only.
@@ -33,7 +33,9 @@ pinned to the ABI-4 SDK at the release commit above and targets arm64 only.
 In game, `/sunset menu` opens the touch menu; `/sunset help` lists commands.
 These are registered as client-side commands, so they do not depend on a
 single-player or multiplayer server command. The right-shift binding is also
-registered where the device exposes that key.
+registered where the device exposes that key. The SDK has no title-screen
+overlay hook, so check **Options > Mods** for Sunset's load/enable state; once
+in a world, `/sunset status` confirms the command callback is running.
 
 ## Port coverage
 

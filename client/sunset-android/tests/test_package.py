@@ -3,7 +3,6 @@ import json
 from pathlib import Path
 import sys
 import tempfile
-import tomllib
 import unittest
 import zipfile
 
@@ -32,28 +31,19 @@ class PackageTests(unittest.TestCase):
                 self.assertTrue(
                     {
                         "bin/aarch64-linux-android/libsunset.so",
-                        "horizon-mod.toml",
                         "horizon-native.json",
-                        "THIRD_PARTY_NOTICES.md",
-                        "licenses/sunset/LICENSE",
+                        "mixins/sunset/NOTICE-THIRD_PARTY.md",
+                        "mixins/sunset/LICENSE",
                     }.issubset(names)
                 )
+                self.assertNotIn("horizon-mod.toml", names)
                 self.assertTrue(
                     any(
-                        name.startswith("licenses/horizon-mod-sdk-0.2.0/")
+                        name.startswith(
+                            "mixins/sunset/LICENSE-horizon-mod-sdk-0.2.0-"
+                        )
                         for name in names
                     )
-                )
-                manifest_toml = tomllib.loads(archive.read("horizon-mod.toml").decode())
-                self.assertEqual(manifest_toml["api"], "0.2")
-                self.assertEqual(manifest_toml["capabilities"], [])
-                self.assertEqual(
-                    manifest_toml["native"],
-                    {
-                        "game": "26.3",
-                        "horizon": "82b5f29c715321600305db6f025c49e2a1e6fda5",
-                        "mixins": "0000000000000000000000000000000000000000",
-                    },
                 )
                 manifest = json.loads(archive.read("horizon-native.json"))
                 self.assertEqual(
@@ -66,6 +56,14 @@ class PackageTests(unittest.TestCase):
                 self.assertEqual(
                     archive.read("bin/aarch64-linux-android/libsunset.so"),
                     b"test-library",
+                )
+                self.assertTrue(
+                    all(
+                        name == "horizon-native.json"
+                        or name == "bin/aarch64-linux-android/libsunset.so"
+                        or name.startswith("mixins/sunset/")
+                        for name in names
+                    )
                 )
 
     def test_rejects_content_mod_extension_for_native_android_bundle(self):

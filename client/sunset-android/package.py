@@ -3,6 +3,7 @@
 
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 import zipfile
@@ -12,7 +13,7 @@ TARGET = "aarch64-linux-android"
 LIBRARY_PATH = f"bin/{TARGET}/libsunset.so"
 
 
-def dependency_files(root: Path) -> tuple[dict[str, bytes], str]:
+def dependency_files(root: Path, mod_id: str) -> tuple[dict[str, bytes], str]:
     result = subprocess.run(
         [
             "cargo",
@@ -70,7 +71,9 @@ def dependency_files(root: Path) -> tuple[dict[str, bytes], str]:
             if sdk_license.is_file():
                 candidates.append(sdk_license)
         for path in sorted(set(candidates)):
-            archive_path = f"licenses/{name}-{version}/{path.name}"
+            archive_path = (
+                f"mixins/{mod_id}/LICENSE-{name}-{version}-{path.name}"
+            )
             files[archive_path] = path.read_bytes()
     notices.append("")
     return files, "\n".join(notices)
@@ -87,7 +90,7 @@ def main() -> int:
         print("native Android mods must use the .hnmod extension", file=sys.stderr)
         return 2
     root = Path(__file__).resolve().parent
-    required = [root / "horizon-mod.toml", root / "horizon-native.json"]
+    required = [root / "horizon-native.json"]
     missing = [path for path in [*required, library] if not path.is_file()]
     if missing:
         for path in missing:
@@ -95,14 +98,18 @@ def main() -> int:
         return 1
 
     manifest = json.loads((root / "horizon-native.json").read_text(encoding="utf-8"))
+    mod_id = manifest["id"]
+    if not isinstance(mod_id, str) or re.fullmatch(r"[a-z0-9_]{1,64}", mod_id) is None:
+        print("native mod id must be 1-64 lowercase letters, digits, or underscores", file=sys.stderr)
+        return 1
     manifest["binaries"] = {TARGET: LIBRARY_PATH}
-    dependency_licenses, notices = dependency_files(root)
+    dependency_licenses, notices = dependency_files(root, mod_id)
+    source_prefix = f"mixins/{mod_id}"
     files = {
-        "horizon-mod.toml": (root / "horizon-mod.toml").read_bytes(),
         "horizon-native.json": (json.dumps(manifest, indent=2) + "\n").encode(),
         LIBRARY_PATH: library.read_bytes(),
-        "THIRD_PARTY_NOTICES.md": notices.encode(),
-        "licenses/sunset/LICENSE": (root.parents[1] / "LICENSE").read_bytes(),
+        f"{source_prefix}/NOTICE-THIRD_PARTY.md": notices.encode(),
+        f"{source_prefix}/LICENSE": (root.parents[1] / "LICENSE").read_bytes(),
         **dependency_licenses,
     }
 
