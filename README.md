@@ -14,6 +14,9 @@ compiled into the game.
 
 **Current version:** Sunset 2.1.2, for Horizon main of 23 Nov 2026 (`2e7d2c6`, with Sunset's hook patches: fork `9defaa0`).
 
+An experimental Android port targets [Rayan-XOO's ABI-4 Horizon fork](https://github.com/Rayan-XOO/horizon);
+see [the Android port guide](client/docs/android-port.md) for its supported mobile subset and limitations.
+
 ![Sunset's click menu with the Combat, Movement, Player, Render, World and Client panels](docs/images/gui-overview.png)
 
 > Sunset is not made by or affiliated with the Horizon project. Many servers ban clients like this one: only use it

@@ -1,0 +1,9 @@
+id = "sunset"
+name = "Sunset"
+version = "0.1.0"
+description = "A mobile-compatible Sunset utility client for Horizon."
+authors = ["Sunset contributors"]
+api = "0.1"
+side = "client"
+capabilities = ["game-read", "hud", "storage", "command", "ui", "input", "world"]
+experimental = ["ui", "input"]
