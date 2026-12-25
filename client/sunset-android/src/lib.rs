@@ -118,6 +118,8 @@ enum Toggle {
 struct SunsetAndroid {
     settings: Settings,
     menu_open: bool,
+    menu_pending_open: bool,
+    menu_screen_visible: bool,
     last_hud: Vec<Line>,
 }
 
@@ -211,7 +213,7 @@ impl SunsetAndroid {
 
     fn open_menu(&mut self) {
         self.menu_open = true;
-        draw_menu(&self.settings);
+        self.menu_pending_open = true;
     }
 
     fn handle_click(&mut self, click: Click) {
@@ -232,7 +234,19 @@ impl SunsetAndroid {
 
     fn close_menu(&mut self) {
         self.menu_open = false;
+        self.menu_pending_open = false;
+        self.menu_screen_visible = false;
         ui::close();
+    }
+
+    fn screen_closed(&mut self) {
+        if self.menu_screen_visible {
+            self.menu_open = false;
+            self.menu_pending_open = false;
+            self.menu_screen_visible = false;
+        } else if self.menu_open {
+            self.menu_pending_open = true;
+        }
     }
 
     fn run_command(&mut self, name: &str, args: &str) -> Result<Option<String>, String> {
@@ -249,7 +263,7 @@ impl SunsetAndroid {
         match command.as_str() {
             "menu" => {
                 self.open_menu();
-                Ok(Some("Opened Sunset settings".into()))
+                Ok(Some("Opening Sunset settings".into()))
             }
             "coords" => self.toggle_command(Toggle::Coordinates, "Coordinates HUD"),
             "target" => self.toggle_command(Toggle::TargetBlock, "Block target HUD"),
@@ -316,7 +330,10 @@ impl SunsetAndroid {
                 self.close_menu();
             }
             Event::ScreenClick(click) if self.menu_open => self.handle_click(click),
-            Event::ScreenClosed => self.menu_open = false,
+            Event::ScreenClosed => {
+                self.screen_closed();
+                ui::close();
+            }
             _ => {}
         }
     }
@@ -341,6 +358,8 @@ impl Mod for SunsetAndroid {
             Self {
                 settings,
                 menu_open: false,
+                menu_pending_open: false,
+                menu_screen_visible: false,
                 last_hud: Vec::new(),
             },
             Registration::new()
@@ -352,14 +371,19 @@ impl Mod for SunsetAndroid {
     }
 
     fn tick(&mut self, _tick: u64) {
+        let open_menu = std::mem::take(&mut self.menu_pending_open);
         for event in input::poll() {
             self.handle_event(event);
         }
         self.update_hud();
+        if self.menu_open && (open_menu || self.menu_screen_visible) {
+            draw_menu(&self.settings);
+        }
     }
 
     fn frame(&mut self, _seconds: f32) {
-        if self.menu_open {
+        if self.menu_open && ui::cursor().is_some() {
+            self.menu_screen_visible = true;
             draw_menu(&self.settings);
         }
     }
@@ -638,6 +662,27 @@ mod tests {
         assert_eq!(adjusted_flight_speed(0.1, false), 0.01);
         assert_eq!(adjusted_flight_speed(49.95, true), 50.0);
         assert_eq!(adjusted_flight_speed(50.0, true), 50.0);
+    }
+
+    #[test]
+    fn rejected_menu_open_is_retried_but_a_visible_menu_stays_closed() {
+        let mut sunset = SunsetAndroid {
+            settings: Settings::default(),
+            menu_open: true,
+            menu_pending_open: false,
+            menu_screen_visible: false,
+            last_hud: Vec::new(),
+        };
+        sunset.screen_closed();
+        assert!(sunset.menu_open);
+        assert!(sunset.menu_pending_open);
+
+        sunset.menu_pending_open = false;
+        sunset.menu_screen_visible = true;
+        sunset.screen_closed();
+        assert!(!sunset.menu_open);
+        assert!(!sunset.menu_pending_open);
+        assert!(!sunset.menu_screen_visible);
     }
 }
 
