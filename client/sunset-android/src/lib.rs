@@ -393,9 +393,11 @@ enum MenuAction {
     Close,
 }
 
-const MENU_BUTTON_X_MIN: f32 = 16.0;
-const MENU_BUTTON_X_MAX: f32 = 320.0;
-const MENU_ROW_START: f32 = 60.0;
+const MENU_PANEL_X: f32 = -160.0;
+const MENU_PANEL_Y: f32 = -224.0;
+const MENU_BUTTON_X_MIN: f32 = -152.0;
+const MENU_BUTTON_X_MAX: f32 = 152.0;
+const MENU_ROW_START: f32 = MENU_PANEL_Y + 60.0;
 const MENU_ROW_STEP: f32 = 42.0;
 const MENU_BUTTON_HEIGHT: f32 = 38.0;
 
@@ -475,27 +477,33 @@ fn draw_menu(settings: &Settings) {
         ),
         ("Done".into(), false),
     ];
-    let height = MENU_ROW_START + options.len() as f32 * MENU_ROW_STEP + 10.0;
+    let height = MENU_ROW_START - MENU_PANEL_Y + options.len() as f32 * MENU_ROW_STEP + 10.0;
     let mut draws = vec![
         ui::Draw::Fill((
             ui::Rect {
-                x: 8.0,
-                y: 8.0,
+                x: MENU_PANEL_X,
+                y: MENU_PANEL_Y,
                 w: 320.0,
                 h: height,
             },
-            0x171E2B,
+            0xFF171E2B,
         )),
         ui::Draw::Text((
             "SUNSET".into(),
-            ui::Point { x: 22.0, y: 18.0 },
-            0xFFB347,
+            ui::Point {
+                x: 0.0,
+                y: MENU_PANEL_Y + 10.0,
+            },
+            0xFFFFB347,
             true,
         )),
         ui::Draw::Text((
             "Tap a row to change a setting".into(),
-            ui::Point { x: 22.0, y: 38.0 },
-            0xC6D0E0,
+            ui::Point {
+                x: MENU_PANEL_X + 16.0,
+                y: MENU_PANEL_Y + 30.0,
+            },
+            0xFFC6D0E0,
             false,
         )),
     ];
@@ -509,23 +517,23 @@ fn draw_menu(settings: &Settings) {
                 h: MENU_BUTTON_HEIGHT,
             },
             if index == 8 {
-                0x3A4658
+                0xFF3A4658
             } else if active {
-                0x28513E
+                0xFF28513E
             } else if index >= 6 {
-                0x30445A
+                0xFF30445A
             } else {
-                0x263244
+                0xFF263244
             },
         )));
         draws.push(ui::Draw::Text((
             label,
             ui::Point {
-                x: 26.0,
+                x: MENU_BUTTON_X_MIN + 10.0,
                 y: y + 12.0,
             },
-            0xFFFFFF,
-            true,
+            0xFFFFFFFF,
+            false,
         )));
     }
     ui::show(&draws);
@@ -565,32 +573,32 @@ mod tests {
     fn menu_ignores_non_primary_and_out_of_bounds_clicks() {
         assert_eq!(
             menu_action(Click {
-                x: 24.0,
-                y: 78.0,
+                x: -140.0,
+                y: -146.0,
                 button: 0,
             }),
             Some(MenuAction::Toggle(Toggle::Coordinates))
         );
         assert_eq!(
             menu_action(Click {
-                x: 24.0,
-                y: 78.0,
+                x: -140.0,
+                y: -146.0,
                 button: 1,
             }),
             None
         );
         assert_eq!(
             menu_action(Click {
-                x: 324.0,
-                y: 78.0,
+                x: 156.0,
+                y: -146.0,
                 button: 0,
             }),
             None
         );
         assert_eq!(
             menu_action(Click {
-                x: 24.0,
-                y: 99.0,
+                x: -140.0,
+                y: -125.0,
                 button: 0,
             }),
             None
@@ -601,24 +609,24 @@ mod tests {
     fn mobile_menu_controls_flight_speed_and_done() {
         assert_eq!(
             menu_action(Click {
-                x: 24.0,
-                y: 313.0,
+                x: -140.0,
+                y: 107.0,
                 button: 0,
             }),
             Some(MenuAction::AdjustFlightSpeed(false))
         );
         assert_eq!(
             menu_action(Click {
-                x: 24.0,
-                y: 355.0,
+                x: -140.0,
+                y: 149.0,
                 button: 0,
             }),
             Some(MenuAction::AdjustFlightSpeed(true))
         );
         assert_eq!(
             menu_action(Click {
-                x: 24.0,
-                y: 397.0,
+                x: -140.0,
+                y: 191.0,
                 button: 0,
             }),
             Some(MenuAction::Close)
