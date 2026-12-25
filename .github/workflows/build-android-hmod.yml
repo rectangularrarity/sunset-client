@@ -1,0 +1,67 @@
+name: Build Sunset Android mod
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/build-android-hmod.yml"
+      - "Cargo.toml"
+      - "LICENSE"
+      - "README.md"
+      - "client/docs/android-port.md"
+      - "client/sunset-android/**"
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/build-android-hmod.yml"
+      - "Cargo.toml"
+      - "LICENSE"
+      - "README.md"
+      - "client/docs/android-port.md"
+      - "client/sunset-android/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build arm64 .hnmod
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install Android NDK
+        run: |
+          sdkmanager "ndk;28.2.13676358"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
+
+      - name: Install Rust target and cargo-ndk
+        run: |
+          rustup target add aarch64-linux-android
+          cargo install cargo-ndk --locked
+
+      - name: Check Rust and packaging code
+        run: |
+          cargo fmt --manifest-path client/sunset-android/Cargo.toml -- --check
+          cargo test --locked --manifest-path client/sunset-android/Cargo.toml
+          cargo clippy --locked --manifest-path client/sunset-android/Cargo.toml --all-targets -- -D warnings
+          python3 -m unittest discover -s client/sunset-android/tests -p 'test_*.py'
+
+      - name: Build Horizon Android mod
+        run: client/sunset-android/build-android.sh
+
+      - name: Upload .hnmod artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sunset-android-arm64-hnmod
+          path: client/sunset-android/target/horizon-mod/sunset.hnmod
+          if-no-files-found: error
+          retention-days: 14

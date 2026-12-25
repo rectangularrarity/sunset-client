@@ -7,7 +7,7 @@
 [workspace]
 resolver = "3"
 members = ["launcher"]
-exclude = ["client/baritone-engine", "client/sunset", "launcher/vendor/gpui-fast-windows"]
+exclude = ["client/baritone-engine", "client/sunset", "client/sunset-android", "launcher/vendor/gpui-fast-windows"]
 
 [workspace.package]
 edition = "2024"

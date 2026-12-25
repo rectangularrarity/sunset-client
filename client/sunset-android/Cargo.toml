@@ -1,0 +1,18 @@
+[package]
+name = "sunset-android"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Sunset's Android port for Horizon ABI 4"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+horizon-mod-sdk = { git = "https://github.com/Rayan-XOO/horizon", rev = "82b5f29c715321600305db6f025c49e2a1e6fda5" }
+
+[profile.release]
+strip = true
+panic = "unwind"
+
+[workspace]
